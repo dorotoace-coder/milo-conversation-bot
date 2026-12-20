@@ -1,0 +1,827 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>Milo — Money Conversation Bot</title>
+<style>
+  *{box-sizing:border-box}
+  :root{
+    --bg:#000; --panel:#0b0e13; --panel2:#12161d; --line:#232a35; --line2:#2f3947;
+    --text:#e7e9ea; --muted:#8b98a5; --blue:#1d9bf0; --blue-d:#0f6fb8;
+    --green:#00ba7c; --green-bg:rgba(0,186,124,.12); --amber:#f5b544;
+    --radius:18px;
+  }
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button,input,select,textarea{font:inherit}
+  button{min-height:40px;cursor:pointer}
+  :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 18px}
+
+  /* ---------- hero ---------- */
+  .hero{padding:34px 0 22px;border-bottom:1px solid var(--line)}
+  .hero-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+  .x-badge{width:40px;height:40px;border:1px solid var(--line2);border-radius:12px;display:grid;place-items:center;background:var(--panel)}
+  .x-badge svg{width:19px;height:19px;fill:#fff}
+  .bot-id{display:flex;align-items:center;gap:11px}
+  .bot-avatar{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#1d9bf0,#00ba7c);
+    display:grid;place-items:center;font-weight:800;font-size:19px;color:#fff;flex:0 0 44px}
+  .bot-id .bname{font-weight:800;font-size:17px;line-height:1.15}
+  .bot-id .bhandle{color:var(--muted);font-size:13.5px}
+  .live-pill{display:inline-flex;align-items:center;gap:7px;border:1px solid rgba(0,186,124,.45);color:#5eeab8;
+    background:var(--green-bg);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700}
+  .live-dot{width:8px;height:8px;border-radius:50%;background:var(--green);animation:pulse 1.6s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+  .hero h1{font-size:clamp(30px,5.2vw,52px);line-height:1.06;letter-spacing:-.02em;margin:0 0 14px;max-width:820px}
+  .hero h1 .tag{color:var(--blue)}
+  .hero p.lede{font-size:clamp(16px,2.2vw,19px);line-height:1.55;color:var(--muted);max-width:720px;margin:0 0 22px}
+  .hero p.lede strong{color:var(--text)}
+  .hero-actions{display:flex;gap:10px;flex-wrap:wrap}
+  .btn{border:1px solid var(--line2);background:var(--panel2);color:var(--text);border-radius:999px;
+    padding:10px 20px;font-weight:700;font-size:15px;display:inline-flex;align-items:center;gap:8px}
+  .btn:hover{border-color:var(--blue)}
+  .btn-primary{background:var(--blue);border-color:var(--blue);color:#fff}
+  .btn-primary:hover{background:var(--blue-d)}
+  .btn-green{background:var(--green);border-color:var(--green);color:#04150d}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .hero-note{font-size:13px;color:var(--muted);margin-top:14px}
+
+  /* ---------- controls ---------- */
+  .controls{display:grid;grid-template-columns:1.3fr 1fr 1fr 1.2fr;gap:12px;padding:18px 0}
+  .ctl{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
+  .ctl label{display:block;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:9px}
+  .ctl input[type=text],.ctl select{width:100%;background:#000;border:1px solid var(--line2);color:var(--text);
+    border-radius:10px;padding:10px 12px;min-height:42px;font-size:15px}
+  .seg{display:flex;background:#000;border:1px solid var(--line2);border-radius:999px;padding:3px}
+  .seg button{flex:1;border:0;background:transparent;color:var(--muted);border-radius:999px;font-weight:700;font-size:13.5px;padding:7px 4px;min-height:36px}
+  .seg button[aria-pressed=true]{background:var(--blue);color:#fff}
+  .ctl .hint{font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.45}
+
+  /* ---------- stats ---------- */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding-bottom:18px}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+  .stat .num{font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1}
+  .stat .lbl{font-size:13px;color:var(--muted);margin-top:6px;line-height:1.4}
+  .stat .num.green{color:var(--green)} .stat .num.blue{color:var(--blue)}
+
+  /* ---------- demo grid ---------- */
+  .demo{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:16px;align-items:start;padding-bottom:8px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px 18px;border-bottom:1px solid var(--line)}
+  .card-head h2{font-size:17px;margin:0;letter-spacing:-.01em}
+  .card-head .sub{font-size:13px;color:var(--muted);margin-top:2px}
+  .chip{font-size:12px;font-weight:700;border:1px solid var(--line2);border-radius:999px;padding:4px 10px;color:var(--muted);white-space:nowrap}
+  .chip.on{color:#5eeab8;border-color:rgba(0,186,124,.5);background:var(--green-bg)}
+
+  /* feed */
+  .post{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;gap:12px;width:100%;text-align:left;
+    background:transparent;border-left:0;border-right:0;border-top:0;color:var(--text)}
+  .post:hover{background:rgba(255,255,255,.025)}
+  .post.selected{background:rgba(29,155,240,.07)}
+  .post.matched{box-shadow:inset 3px 0 0 var(--green)}
+  .avatar{width:44px;height:44px;border-radius:50%;flex:0 0 44px;display:grid;place-items:center;font-weight:800;font-size:16px;color:#fff}
+  .post-body{min-width:0;flex:1}
+  .post-meta{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap;font-size:14.5px}
+  .post-meta .name{font-weight:800}
+  .post-meta .handle,.post-meta .time{color:var(--muted);font-weight:400}
+  .post-text{font-size:15.5px;line-height:1.5;margin:3px 0 8px;overflow-wrap:anywhere}
+  .post-text .tag{color:var(--blue)}
+  .post-foot{display:flex;gap:18px;color:var(--muted);font-size:13px;align-items:center;flex-wrap:wrap}
+  .match-badge{display:none;font-size:12px;font-weight:800;color:#5eeab8;background:var(--green-bg);
+    border:1px solid rgba(0,186,124,.45);padding:2px 9px;border-radius:999px}
+  .post.matched .match-badge{display:inline-block}
+  .bot-reply{margin:10px 0 2px 0;border:1px solid rgba(29,155,240,.4);background:rgba(29,155,240,.07);
+    border-radius:14px;padding:12px 14px;font-size:14.5px;line-height:1.55}
+  .bot-reply .who{font-weight:800;font-size:13.5px;margin-bottom:3px}
+  .bot-reply .who span{color:var(--blue);font-weight:700}
+  .composer{padding:16px 18px}
+  .composer label{font-size:14px;font-weight:800;display:block;margin-bottom:4px}
+  .composer p{font-size:13.5px;color:var(--muted);margin:0 0 10px;line-height:1.5}
+  .composer textarea{width:100%;background:#000;border:1px solid var(--line2);border-radius:14px;color:var(--text);
+    padding:12px 14px;font-size:15px;min-height:74px;resize:vertical;line-height:1.5}
+  .composer-row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+  .composer-row .examples{display:flex;gap:8px;flex-wrap:wrap}
+  .ex-btn{border:1px solid var(--line2);background:transparent;color:var(--muted);border-radius:999px;
+    padding:7px 13px;font-size:13px;font-weight:600;min-height:36px}
+  .ex-btn:hover{color:var(--text);border-color:var(--blue)}
+
+  /* bot panel */
+  .status-line{display:flex;align-items:center;gap:9px;padding:13px 18px;border-bottom:1px solid var(--line);
+    font-size:14px;color:var(--muted);min-height:48px}
+  .status-line .dot{width:9px;height:9px;border-radius:50%;background:var(--muted);flex:0 0 9px}
+  .status-line.working .dot{background:var(--amber);animation:pulse 1s infinite}
+  .status-line.done .dot{background:var(--green)}
+  .status-line strong{color:var(--text)}
+  .draft{padding:16px 18px;border-bottom:1px solid var(--line);display:none}
+  .draft.show{display:block}
+  .draft h3{margin:0 0 8px;font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  .draft-text{background:#000;border:1px solid var(--line2);border-radius:14px;padding:13px 15px;font-size:15px;line-height:1.55}
+  .draft-actions{display:flex;gap:9px;margin-top:12px;flex-wrap:wrap}
+  .draft-actions .btn{padding:9px 17px;font-size:14px}
+  .chat{padding:16px 18px;display:flex;flex-direction:column;gap:10px;max-height:460px;overflow-y:auto}
+  .msg{max-width:86%;padding:11px 15px;border-radius:18px;font-size:15px;line-height:1.55;overflow-wrap:anywhere}
+  .msg.bot{background:var(--panel2);border:1px solid var(--line);border-bottom-left-radius:6px;align-self:flex-start}
+  .msg.user{background:var(--blue);color:#fff;border-bottom-right-radius:6px;align-self:flex-end}
+  .msg.sys{align-self:center;background:transparent;color:var(--muted);font-size:12.5px;text-align:center;padding:2px 8px}
+  .msg .from{display:block;font-size:12px;font-weight:800;color:var(--blue);margin-bottom:3px}
+  .msg.user .from{color:rgba(255,255,255,.85)}
+  .typing{display:inline-flex;gap:4px;padding:14px 16px}
+  .typing i{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:pulse 1s infinite}
+  .typing i:nth-child(2){animation-delay:.18s}.typing i:nth-child(3){animation-delay:.36s}
+  .quick{display:flex;gap:8px;flex-wrap:wrap;padding:0 18px 14px}
+  .chat-input{display:flex;gap:9px;padding:14px 18px;border-top:1px solid var(--line)}
+  .chat-input input{flex:1;min-width:0;background:#000;border:1px solid var(--line2);border-radius:999px;
+    color:var(--text);padding:11px 17px;font-size:15px;min-height:44px}
+  .send-btn{flex:0 0 auto;width:46px;height:46px;border-radius:50%;border:0;background:var(--blue);color:#fff;
+    display:grid;place-items:center}
+  .send-btn svg{width:19px;height:19px;fill:#fff}
+  .send-btn:disabled{opacity:.45}
+
+  /* ---------- business ---------- */
+  section.block{padding:38px 0 6px}
+  section.block h2{font-size:clamp(24px,3.6vw,34px);letter-spacing:-.02em;margin:0 0 10px}
+  section.block .intro{color:var(--muted);font-size:16.5px;line-height:1.6;max-width:740px;margin:0 0 22px}
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .step{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+  .step .n{width:34px;height:34px;border-radius:50%;background:rgba(29,155,240,.14);color:var(--blue);
+    font-weight:800;display:grid;place-items:center;margin-bottom:13px;font-size:15px}
+  .step h3{margin:0 0 8px;font-size:17px}
+  .step p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.6}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+  .panel h3{margin:0 0 13px;font-size:17px}
+  .checklist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:11px}
+  .checklist li{display:flex;gap:11px;font-size:15px;line-height:1.55;color:#cfd6dd}
+  .checklist li svg{flex:0 0 19px;width:19px;height:19px;margin-top:2px}
+  .checklist li strong{color:var(--text)}
+  .cta{margin:38px 0 46px;border:1px solid rgba(0,186,124,.4);background:linear-gradient(135deg,rgba(0,186,124,.13),rgba(29,155,240,.10));
+    border-radius:22px;padding:28px}
+  .cta h2{font-size:clamp(23px,3.4vw,32px);margin:0 0 10px;letter-spacing:-.02em}
+  .cta p{color:#c3ccd4;font-size:16px;line-height:1.6;max-width:680px;margin:0 0 20px}
+  .cta .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .copy-note{font-size:13.5px;color:#5eeab8;font-weight:700;display:none}
+  footer{border-top:1px solid var(--line);padding:20px 0 34px;color:var(--muted);font-size:13.5px;line-height:1.6}
+
+  @media (max-width:900px){
+    .controls{grid-template-columns:1fr 1fr}
+    .demo{grid-template-columns:1fr}
+    .steps{grid-template-columns:1fr}
+    .two{grid-template-columns:1fr}
+    .chat{max-height:420px}
+  }
+  @media (max-width:560px){
+    .stats{grid-template-columns:1fr 1fr}
+    .controls{grid-template-columns:1fr}
+    .hero{padding-top:24px}
+    .msg{max-width:92%}
+    .cta{padding:22px 18px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none!important;transition:none!important}
+    html{scroll-behavior:auto}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div class="hero-top">
+      <span class="x-badge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></span>
+      <span class="bot-id"><span class="bot-avatar" aria-hidden="true">M</span><span><span class="bname">Milo</span><br><span class="bhandle">@AskMiloMoney · money conversation bot</span></span></span>
+      <span class="live-pill"><span class="live-dot"></span> Online — working bot, try it below</span>
+    </div>
+    <h1>Meet Milo. It finds people talking about <span class="tag">#money</span> on X — and starts the conversation.</h1>
+    <p class="lede">Milo is a working conversation bot, shown here running for a reference brand, <strong>Northline Financial</strong>. It watches X for a keyword, replies like a person (not a sales script), and carries a real back-and-forth until the lead is warm enough to hand over. <strong>Click any post, or write your own — Milo responds live on this page.</strong></p>
+    <div class="hero-actions">
+      <button class="btn btn-primary" id="playDemo" type="button">▶&nbsp; Play the 30-second walkthrough</button>
+      <a class="btn" href="#how" style="text-decoration:none">How it works for a brand</a>
+    </div>
+    <p class="hero-note">A working reference bot, shown on a brand and ready to be configured for a client — their keywords, their voice, their approval settings.</p>
+  </header>
+
+  <!-- Controls -->
+  <div class="controls" aria-label="Milo settings">
+    <div class="ctl">
+      <label for="brandInput">Reference brand</label>
+      <input type="text" id="brandInput" value="Northline Financial" maxlength="28" autocomplete="off">
+      <div class="hint">Milo is shown running for this brand. Type another name to see it rebrand instantly.</div>
+    </div>
+    <div class="ctl">
+      <label for="keywordInput">Keyword it watches</label>
+      <input type="text" id="keywordInput" value="#money" maxlength="30" autocomplete="off">
+      <div class="hint">Posts containing this trigger a reply.</div>
+    </div>
+    <div class="ctl">
+      <label for="toneSelect">Reply tone</label>
+      <select id="toneSelect">
+        <option value="friendly" selected>Friendly &amp; human</option>
+        <option value="professional">Professional</option>
+        <option value="short">Short &amp; punchy</option>
+      </select>
+      <div class="hint">Trained on the brand's voice, not a template.</div>
+    </div>
+    <div class="ctl">
+      <label>Before it posts</label>
+      <div class="seg" role="group" aria-label="Approval mode">
+        <button type="button" id="modeApprove" aria-pressed="true">Approve first</button>
+        <button type="button" id="modeAuto" aria-pressed="false">Auto-reply</button>
+      </div>
+      <div class="hint" id="modeHint">Every reply waits for approval. Nothing posts without a tap.</div>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats" aria-label="Bot activity">
+    <div class="stat"><div class="num" id="statScanned">0</div><div class="lbl">Posts scanned this session</div></div>
+    <div class="stat"><div class="num blue" id="statMatches">0</div><div class="lbl">Keyword matches found</div></div>
+    <div class="stat"><div class="num green" id="statReplies">0</div><div class="lbl">Replies sent by Milo</div></div>
+    <div class="stat"><div class="num green" id="statConvos">0</div><div class="lbl">Conversations started</div></div>
+  </div>
+
+  <!-- Demo -->
+  <div class="demo" id="demo">
+    <!-- Feed -->
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>X feed</h2>
+          <div class="sub">Tap a post to see the bot react</div>
+        </div>
+        <span class="chip on" id="watchChip">Watching #money</span>
+      </div>
+      <div id="feed"></div>
+      <div class="composer">
+        <label for="composerText">Try it yourself — post as a client</label>
+        <p>Write what a potential client might post. Include the keyword and watch the bot pick it up.</p>
+        <textarea id="composerText" placeholder="e.g. Tired of living paycheck to paycheck. I need to make more #money this year, where do I even start?"></textarea>
+        <div class="composer-row">
+          <div class="examples">
+            <button type="button" class="ex-btn" data-ex="Honestly I just want my #money to work for me instead of the other way around. Anyone actually figured this out?">Use an example</button>
+            <button type="button" class="ex-btn" data-ex="Great game last night, what a finish!">No keyword</button>
+          </div>
+          <button type="button" class="btn btn-primary" id="postBtn">Post on X</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bot -->
+    <div class="card" id="botCard">
+      <div class="card-head">
+        <div>
+          <h2>Milo · <span data-brand>Northline Financial</span></h2>
+          <div class="sub">Detection, drafting &amp; the conversation</div>
+        </div>
+        <span class="chip" id="botState">Idle</span>
+      </div>
+      <div class="status-line" id="statusLine"><span class="dot"></span><span id="statusText">Milo is listening. Tap a post in the feed, or press <strong>Play the walkthrough</strong>.</span></div>
+
+      <div class="draft" id="draftBox">
+        <h3>Draft reply — awaiting approval</h3>
+        <div class="draft-text" id="draftText"></div>
+        <div class="draft-actions">
+          <button type="button" class="btn btn-green" id="approveBtn">Approve &amp; post reply</button>
+          <button type="button" class="btn" id="rewriteBtn">Rewrite it</button>
+          <button type="button" class="btn" id="skipBtn">Skip this one</button>
+        </div>
+      </div>
+
+      <div class="chat" id="chat" aria-live="polite" aria-label="Conversation with Milo"></div>
+      <div class="quick" id="quickReplies"></div>
+      <form class="chat-input" id="chatForm">
+        <input type="text" id="chatText" placeholder="Reply as the client…" autocomplete="off" aria-label="Reply as the client">
+        <button type="submit" class="send-btn" id="sendBtn" aria-label="Send message">
+          <svg viewBox="0 0 24 24"><path d="M3.4 20.4 21.85 12 3.4 3.6l2.9 6.53L14 12l-7.7 1.87z"/></svg>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Business -->
+  <section class="block" id="how">
+    <h2>How Milo works for a brand</h2>
+    <p class="intro">No cold DMs, no spam blasts. The bot joins conversations people already started — the moment they raise their hand about money — and earns the right to continue it.</p>
+    <div class="steps">
+      <div class="step">
+        <div class="n">1</div>
+        <h3>It listens, 24/7</h3>
+        <p>Milo monitors X for <strong data-keyword>#money</strong> and any other keywords a brand chooses — its niche, its city, its offer. Every matching post is scored so only real prospects get a reply, not noise.</p>
+      </div>
+      <div class="step">
+        <div class="n">2</div>
+        <h3>It replies like a person</h3>
+        <p>Replies are written in the brand's voice and open a genuine conversation — a question, not a pitch. It runs in approve-first mode until trust is earned, then can switch to auto-reply.</p>
+      </div>
+      <div class="step">
+        <div class="n">3</div>
+        <h3>Warm leads, handed over</h3>
+        <p>Milo qualifies gently — goal, timeline, situation — and hands over the conversation when someone is ready to talk, book, or buy. A human steps in at the best moment.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="two">
+      <div class="panel">
+        <h3>What a brand gets</h3>
+        <ul class="checklist">
+          <li><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="rgba(0,186,124,.15)"/><path d="m8 12.5 2.6 2.6L16 9.5" stroke="#00ba7c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><strong>Keyword monitoring</strong> on X around the clock — no hand-raise is ever missed.</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="rgba(0,186,124,.15)"/><path d="m8 12.5 2.6 2.6L16 9.5" stroke="#00ba7c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><strong>Human-sounding replies</strong> trained on how the brand actually talks, with different openers so it never looks copy-pasted.</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="rgba(0,186,124,.15)"/><path d="m8 12.5 2.6 2.6L16 9.5" stroke="#00ba7c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><strong>Full conversations</strong>, not one-shot replies — it answers questions, handles “is this a scam?” and “how much?” calmly.</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="rgba(0,186,124,.15)"/><path d="m8 12.5 2.6 2.6L16 9.5" stroke="#00ba7c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><strong>Warm handoff</strong> — qualified leads delivered with the full thread, ready for a call or an offer.</span></li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3>Built to protect the account</h3>
+        <ul class="checklist">
+          <li><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="rgba(29,155,240,.15)"/><path d="m8 12.5 2.6 2.6L16 9.5" stroke="#1d9bf0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><strong>Approve-first mode</strong> — nothing posts until a human taps approve. The brand stays in control from day one.</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="rgba(29,155,240,.15)"/><path d="m8 12.5 2.6 2.6L16 9.5" stroke="#1d9bf0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><strong>Human pacing &amp; limits</strong> — replies are spaced naturally and capped daily, the way a person would post.</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="rgba(29,155,240,.15)"/><path d="m8 12.5 2.6 2.6L16 9.5" stroke="#1d9bf0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><strong>Non-aggressive by design</strong> — it asks, listens, and backs off the moment someone isn't interested.</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="rgba(29,155,240,.15)"/><path d="m8 12.5 2.6 2.6L16 9.5" stroke="#1d9bf0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><strong>Skip filters</strong> — bots, giveaways, and off-topic posts are ignored automatically.</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <div class="cta">
+    <h2>Want Milo running for a brand?</h2>
+    <p>Next step is a short call: pick the keywords, train Milo on the brand's voice, and launch in approve-first mode so every reply is seen before it posts. This reference build can be rebranded live — type a name in the reference-brand field above.</p>
+    <div class="row">
+      <button type="button" class="btn btn-green" id="copySummary">Copy the walkthrough summary</button>
+      <button type="button" class="btn" id="replayBtn">Run the walkthrough again</button>
+      <span class="copy-note" id="copyNote">Copied — paste it into your email.</span>
+    </div>
+  </div>
+
+  <footer>
+    Milo is shown here as a working reference bot running for Northline Financial, so the full flow — detection, drafting, approval, conversation, handoff — can be reviewed end to end. A client build connects the same flow to a live X account, configured with that brand's keywords, voice, and approval settings.
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+
+  /* ---------------- state ---------------- */
+  var state = {
+    brand: "Northline Financial",
+    keyword: "#money",
+    tone: "friendly",
+    mode: "approve",           // approve | auto
+    scanned: 0, matches: 0, replies: 0, convos: 0,
+    pending: null,             // {post, text, variant}
+    activeClient: null,        // name of person in chat
+    stage: 0,                  // conversation stage
+    busy: false,
+    playing: false
+  };
+
+  var posts = [
+    { id:1, name:"Maya Builds", handle:"@MayaBuilds", color:"#7c4dff", time:"2m",
+      text:"Paycheck to paycheck is getting old. I need a real plan for my #money this year, not just 'spend less'. Where do people actually start?",
+      likes:48, reposts:6, intent:"plan" },
+    { id:2, name:"Devon R.", handle:"@devoncreates", color:"#00897b", time:"9m",
+      text:"Made my first $500 online this month and now I don't know what to do with it. Invest it? Save it? #money questions I never thought I'd have",
+      likes:212, reposts:19, intent:"invest" },
+    { id:3, name:"Priya S.", handle:"@priyaplans", color:"#c2185b", time:"17m",
+      text:"Unpopular opinion: nobody taught us #money in school and it shows. I am 34 and just learning what an emergency fund is supposed to look like.",
+      likes:891, reposts:104, intent:"learn" },
+    { id:4, name:"Marcus T.", handle:"@marcusonthemove", color:"#ef6c00", time:"26m",
+      text:"Side hustle ideas that actually work in 2026? I have evenings free and I want extra #money coming in without quitting my job.",
+      likes:134, reposts:11, intent:"sidehustle" },
+    { id:5, name:"GameDay Central", handle:"@gamedaycentral", color:"#455a64", time:"31m",
+      text:"What a finish. That last play will be talked about all week.",
+      likes:4021, reposts:612, intent:"none" }
+  ];
+  var postSeq = 100;
+
+  /* ---------------- helpers ---------------- */
+  function esc(s){ return String(s).replace(/[&<>"]/g,function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+  function highlight(text){
+    var kw = state.keyword.trim();
+    var out = esc(text);
+    if(kw){
+      var safe = kw.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+      out = out.replace(new RegExp("("+safe+")","ig"),'<span class="tag">$1</span>');
+    }
+    out = out.replace(/(#[A-Za-z][A-Za-z0-9_]*)/g,function(m){
+      return m.indexOf('class="tag"')>-1 ? m : '<span class="tag">'+m+'</span>';
+    });
+    return out;
+  }
+  function firstName(name){ return name.split(" ")[0]; }
+  function initials(name){
+    var p = name.replace(/[^A-Za-z ]/g,"").trim().split(/\s+/);
+    return ((p[0]||"?")[0] + (p[1]?p[1][0]:"")).toUpperCase();
+  }
+  function setStatus(kind, html){
+    var line = $("statusLine");
+    line.className = "status-line" + (kind ? " "+kind : "");
+    $("statusText").innerHTML = html;
+    $("botState").textContent = kind==="working" ? "Working…" : kind==="done" ? "Replied" : "Idle";
+    $("botState").className = "chip" + (kind==="done" ? " on" : "");
+  }
+  function bump(){
+    $("statScanned").textContent = state.scanned;
+    $("statMatches").textContent = state.matches;
+    $("statReplies").textContent = state.replies;
+    $("statConvos").textContent = state.convos;
+  }
+  function wait(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+
+  /* ---------------- feed ---------------- */
+  function renderPost(post, prepend){
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "post";
+    btn.id = "post-" + post.id;
+    btn.setAttribute("aria-label","Post by "+post.name+". Tap to run Milo on it.");
+    btn.innerHTML =
+      '<span class="avatar" style="background:'+post.color+'">'+esc(initials(post.name))+'</span>'+
+      '<span class="post-body">'+
+        '<span class="post-meta"><span class="name">'+esc(post.name)+'</span>'+
+        '<span class="handle">'+esc(post.handle)+'</span><span class="time">· '+esc(post.time)+'</span></span>'+
+        '<span class="post-text" style="display:block">'+highlight(post.text)+'</span>'+
+        '<span class="post-foot"><span>💬 '+(post.replies||0)+'</span><span>↻ '+post.reposts+'</span><span>♡ '+post.likes+'</span>'+
+        '<span class="match-badge">Keyword match</span></span>'+
+        '<span class="reply-slot"></span>'+
+      '</span>';
+    btn.addEventListener("click", function(){ handlePost(post); });
+    var feed = $("feed");
+    if(prepend && feed.firstChild) feed.insertBefore(btn, feed.firstChild);
+    else feed.appendChild(btn);
+    return btn;
+  }
+  posts.forEach(function(p){ renderPost(p,false); });
+
+  /* ---------------- reply generation ---------------- */
+  var openers = {
+    plan: [
+      "That 'just spend less' advice never worked for me either. What part feels hardest right now — the bills, the saving, or knowing where to even begin?",
+      "You're asking the right question. Most people don't need more willpower, they need a simple order of operations. Want me to share the one we walk people through?",
+      "Real talk: a plan beats motivation every time. If you could fix one money thing in the next 90 days, what would it be?"
+    ],
+    invest: [
+      "Congrats — first $500 is the hardest. Before investing it, most people lock in a small safety cushion first. Want a simple way to split it?",
+      "That's a good problem to have. The order matters more than the amount. Happy to show you how we'd break that $500 down — interested?",
+      "Love seeing this. Quick question: is that $500 extra on top of your bills, or does it need to cover anything coming up?"
+    ],
+    learn: [
+      "You're not behind — you're just starting where school should have. An emergency fund is usually step one. Want the simple version of how big yours should be?",
+      "34 and learning it now beats never learning it. Most people start with one small buffer, then build. Want me to break it down in plain language?",
+      "This is more common than people admit. If it helps, I can share the starter checklist we give people — no jargon, promise."
+    ],
+    sidehustle: [
+      "Evenings free is a real advantage. The trick is picking something that pays in weeks, not months. What skills do you already have that people ask you for?",
+      "Good instinct keeping the job while you build. How many hours a week could you realistically give it? That decides which options actually fit.",
+      "Plenty of options, but the best one depends on your time and skills. Want me to ask you two quick questions and narrow it down?"
+    ],
+    generic: [
+      "Saw your post — a lot of people are thinking about this right now. What's the one money goal you'd love to hit this year?",
+      "Appreciate you saying this out loud. If you could change one thing about your money situation in the next few months, what would it be?",
+      "This is exactly the conversation more people should be having. Want a simple starting point, or are you already working on a plan?"
+    ]
+  };
+  function draftReply(post, variant){
+    var list = openers[post.intent] || openers.generic;
+    var text = list[(variant||0) % list.length];
+    if(state.tone === "professional"){
+      text = "Thanks for sharing this, " + firstName(post.name) + ". " + text;
+    } else if(state.tone === "short"){
+      text = text.split(". ").slice(0,2).join(". ");
+      if(text.slice(-1) !== "?" && text.slice(-1) !== ".") text += ".";
+    } else {
+      text = "Hey " + firstName(post.name) + " — " + text.charAt(0).toLowerCase() + text.slice(1);
+    }
+    return text;
+  }
+
+  /* ---------------- chat ---------------- */
+  var chatEl = $("chat");
+  function addMsg(kind, text, from){
+    var div = document.createElement("div");
+    div.className = "msg " + kind;
+    if(from) div.innerHTML = '<span class="from">'+esc(from)+'</span>' + esc(text);
+    else div.textContent = text;
+    chatEl.appendChild(div);
+    chatEl.scrollTop = chatEl.scrollHeight;
+    return div;
+  }
+  function showTyping(){
+    var div = document.createElement("div");
+    div.className = "msg bot typing";
+    div.innerHTML = "<i></i><i></i><i></i>";
+    chatEl.appendChild(div);
+    chatEl.scrollTop = chatEl.scrollHeight;
+    return div;
+  }
+  async function botSay(text, delay){
+    var t = showTyping();
+    await wait(delay || Math.min(700 + text.length * 9, 1900));
+    t.remove();
+    addMsg("bot", text, "Milo · " + state.brand);
+  }
+  function setQuick(options){
+    var box = $("quickReplies");
+    box.innerHTML = "";
+    (options||[]).forEach(function(opt){
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "ex-btn"; b.textContent = opt;
+      b.addEventListener("click", function(){ sendClientMessage(opt); });
+      box.appendChild(b);
+    });
+  }
+
+  addMsg("sys","This is the conversation thread. When the bot replies to a post, the back-and-forth continues here — reply as the client to test it.");
+  setQuick(["I want to save more","How does this work?","Is this a scam?","How much does it cost?"]);
+
+  /* ---------------- bot brain ---------------- */
+  function brainReply(raw){
+    var m = " " + raw.toLowerCase() + " ";
+    var brand = state.brand;
+    function has(){ for(var i=0;i<arguments.length;i++){ if(m.indexOf(arguments[i])>-1) return true; } return false; }
+
+    if(has("scam","legit","real?","trust","fake","pyramid"))
+      return { text:"Fair question — you should ask it. No hype from me: "+brand+" starts with a free, no-pressure conversation, explains exactly what's involved, and you decide. If it doesn't fit, no hard feelings and we stop there. Want me to outline how it works first?",
+               quick:["Yes, outline it","How much does it cost?","Not interested"] };
+    if(has("cost","price","how much","pay","fee","charge"))
+      return { text:"Honest answer: the first step — a short intro conversation — is free. If you want ongoing help after that, "+brand+" walks you through the options and prices before you commit to anything. No surprises. Want me to set up that first chat?",
+               quick:["Yes, set it up","Tell me more first","Maybe later"] };
+    if(has("not interested","stop","leave me","no thanks","go away","unsubscribe"))
+      return { text:"All good — appreciate you replying. I'll leave it there. If money ever becomes a focus again, you know where to find us. Wishing you well.",
+               quick:[] , end:true};
+    if(has("busy","later","no time","not now","maybe later"))
+      return { text:"Totally get it, life is full. No pressure at all — want me to send one short summary you can read whenever, instead of a conversation now?",
+               quick:["Send the summary","Maybe later","Actually, tell me more"] };
+    if(has("summary","send it","send the"))
+      return { text:"Done — imagine a short, plain-language summary landing in your inbox: where to start, the order of steps, and what "+brand+" can help with. Anything in it you want explained, just reply here. Sound good?",
+               quick:["Sounds good","How much does it cost?"] };
+    if(has("how does","how do","how it work","outline","tell me more","explain","what is this","what do you do"))
+      return { text:"Simple version: (1) we look at where your money stands today, (2) we set one clear goal, (3) we build a step-by-step plan you can actually stick to — and check in as you go. Most people start because they want one thing fixed first. What's yours: saving, debt, extra income, or investing?",
+               quick:["Saving more","Paying off debt","Extra income","Investing"] };
+    if(has("debt","credit card","loan","owe","bills"))
+      return { text:"Debt is where a lot of people start, and it's very fixable with the right order — smallest wins first, so you feel progress fast. Roughly how soon would you love to be on top of it: a few months, or is it a longer game?",
+               quick:["A few months","Longer game","Not sure"] };
+    if(has("save","saving","emergency fund","cushion"))
+      return { text:"Saving is a great first goal — even a small cushion changes how everything feels. Do you have a number in mind you'd love to reach first, like $500 or $1,000?",
+               quick:["$500 first","$1,000 first","No number yet"] };
+    if(has("invest","stocks","crypto","grow my"))
+      return { text:"Investing is where money starts working for you. The smart order is usually: small safety cushion first, then invest what you won't need soon. Are you thinking long-term growth, or something shorter?",
+               quick:["Long-term growth","Shorter term","Just curious"] };
+    if(has("extra income","side hustle","make more","earn","second income","more money"))
+      return { text:"Extra income changes the whole picture. The best fit depends on your time — how many hours a week could you realistically give it without burning out?",
+               quick:["A few hours","10+ hours","Not sure yet"] };
+    if(has("yes","set it up","book","call","talk","sounds good","interested","okay","ok ","sure"))
+      return { text:"Love it. Here's what happens next: "+brand+" reaches out personally to find a time that suits you — 15 minutes, no obligation, and you leave with a clear next step either way. Is mornings or evenings better for you?",
+               quick:["Mornings","Evenings","Weekends"], warm:true };
+    if(has("morning","evening","weekend"))
+      return { text:"Perfect, noted. That's exactly the point where a human takes over — the bot hands this whole thread to "+brand+" so you don't repeat yourself. Anything you'd like them to know before they reach out?",
+               quick:["That's everything","How much does it cost?"], warm:true };
+    if(has("human","real person","someone call","agent"))
+      return { text:"Of course — a real person from "+brand+" can take it from here. I'll pass them this thread so they have the full picture. Anything specific you'd like them to cover?",
+               quick:["That's everything"], warm:true };
+    if(has("hi","hello","hey"))
+      return { text:"Hey! I'm Milo — I help "+brand+" start conversations with people thinking about their money. What's on your mind — saving, debt, extra income, or investing?",
+               quick:["Saving more","Paying off debt","Extra income","Investing"] };
+    if(has("few months","longer","not sure","no number","just curious","a few hours","10+","$500","$1,000","long-term","shorter"))
+      return { text:"That helps a lot — thank you. Based on that, the sensible first step is a short, free intro chat with "+brand+" to map out your options. No commitment, and you'll know exactly where you stand. Want me to arrange it?",
+               quick:["Yes, set it up","How much does it cost?","Maybe later"] };
+    if(has("thank"))
+      return { text:"Anytime — genuinely. If you want, I can also connect you with "+brand+" for that free intro chat whenever you're ready. No rush.",
+               quick:["Yes, set it up","Maybe later"] };
+
+    state.stage++;
+    var fallbacks = [
+      "I hear you. Tell me a bit more — if one money thing could be better in the next few months, what would make the biggest difference for you?",
+      "That makes sense. A lot of people start exactly there. Would it help if I outlined how "+brand+" usually helps with that, in plain language?",
+      "Appreciate you sharing that. Want me to connect you with a real person at "+brand+" for a short, free intro chat — or keep chatting here first?"
+    ];
+    return { text: fallbacks[Math.min(state.stage-1, fallbacks.length-1)],
+             quick:["Tell me more first","Yes, set it up","Maybe later"] };
+  }
+
+  async function sendClientMessage(text){
+    text = (text||"").trim();
+    if(!text || state.busy) return;
+    state.busy = true;
+    setQuick([]);
+    addMsg("user", text, state.activeClient || "Client (you)");
+    var reply = brainReply(text);
+    await botSay(reply.text);
+    if(reply.warm){
+      addMsg("sys","Warm lead — this thread is handed to "+state.brand+" now, with the full conversation attached.");
+      setStatus("done","<strong>Warm lead ready.</strong> Milo qualified the conversation and handed it over.");
+    }
+    if(reply.end) addMsg("sys","Conversation closed politely. Milo backs off — no follow-up spam.");
+    setQuick(reply.quick);
+    state.busy = false;
+  }
+
+  $("chatForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var v = $("chatText").value;
+    $("chatText").value = "";
+    sendClientMessage(v);
+  });
+
+  /* ---------------- post handling ---------------- */
+  function matchesKeyword(text){
+    var kw = state.keyword.trim().toLowerCase();
+    if(!kw) return false;
+    return text.toLowerCase().indexOf(kw) > -1;
+  }
+
+  async function handlePost(post){
+    if(state.busy) return;
+    state.busy = true;
+    document.querySelectorAll(".post").forEach(function(el){ el.classList.remove("selected"); });
+    var el = $("post-" + post.id);
+    if(el) el.classList.add("selected");
+    $("draftBox").classList.remove("show");
+    state.pending = null;
+
+    state.scanned++; bump();
+    setStatus("working","Scanning post by <strong>"+esc(post.name)+"</strong> for “"+esc(state.keyword)+"”…");
+    await wait(850);
+
+    if(!matchesKeyword(post.text)){
+      if(el) el.classList.remove("matched");
+      setStatus("","No keyword in that post — <strong>ignored</strong>. Milo only joins conversations that match, so it never spams.");
+      addMsg("sys","Post by "+post.name+" skipped — no “"+state.keyword+"” match.");
+      state.busy = false;
+      return;
+    }
+
+    state.matches++; bump();
+    if(el) el.classList.add("matched");
+    setStatus("working","<strong>Match found.</strong> Drafting a reply in a "+state.tone+" tone…");
+    await wait(950);
+
+    var text = draftReply(post, 0);
+    state.pending = { post: post, text: text, variant: 0 };
+
+    if(state.mode === "auto"){
+      await postReply();
+    } else {
+      $("draftText").textContent = text;
+      $("draftBox").classList.add("show");
+      setStatus("working","Draft ready — <strong>waiting for approval</strong> before anything posts.");
+      $("draftBox").scrollIntoView({behavior:"smooth", block:"nearest"});
+      state.busy = false;
+    }
+  }
+
+  async function postReply(){
+    if(!state.pending) return;
+    var post = state.pending.post, text = state.pending.text;
+    $("draftBox").classList.remove("show");
+    setStatus("working","Posting reply to <strong>"+esc(post.name)+"</strong>…");
+    await wait(750);
+
+    var el = $("post-" + post.id);
+    if(el){
+      var slot = el.querySelector(".reply-slot");
+      slot.innerHTML = '<span class="bot-reply" style="display:block"><span class="who">Milo · '+esc(state.brand)+
+        ' <span>@AskMiloMoney</span> · now</span><br>'+esc(text)+'</span>';
+    }
+    state.replies++; state.convos++; bump();
+    state.activeClient = post.name;
+    state.stage = 0;
+    setStatus("done","<strong>Reply posted.</strong> Conversation started with "+esc(post.name)+" — reply as them below to keep it going.");
+    addMsg("sys","Milo replied to "+post.name+" on X. The conversation continues here:");
+    await botSay(text, 500);
+    setQuick(["Tell me more first","How much does it cost?","Is this a scam?","Not interested"]);
+    state.pending = null;
+    state.busy = false;
+  }
+
+  $("approveBtn").addEventListener("click", function(){
+    if(state.busy || !state.pending) return;
+    state.busy = true; postReply();
+  });
+  $("rewriteBtn").addEventListener("click", function(){
+    if(!state.pending) return;
+    state.pending.variant++;
+    state.pending.text = draftReply(state.pending.post, state.pending.variant);
+    $("draftText").textContent = state.pending.text;
+    setStatus("working","Rewritten — a fresh opener, so replies never look copy-pasted. <strong>Approve when it sounds right.</strong>");
+  });
+  $("skipBtn").addEventListener("click", function(){
+    if(!state.pending) return;
+    $("draftBox").classList.remove("show");
+    setStatus("","Skipped. <strong>A human is always in control</strong> — Milo moves on and says nothing.");
+    addMsg("sys","Reply to "+state.pending.post.name+" skipped. Nothing was posted.");
+    state.pending = null;
+  });
+
+  /* ---------------- composer ---------------- */
+  document.querySelectorAll(".ex-btn[data-ex]").forEach(function(b){
+    b.addEventListener("click", function(){ $("composerText").value = b.getAttribute("data-ex"); $("composerText").focus(); });
+  });
+  $("postBtn").addEventListener("click", function(){
+    var text = $("composerText").value.trim();
+    if(!text){ $("composerText").focus(); return; }
+    $("composerText").value = "";
+    var post = { id: ++postSeq, name:"You (as a client)", handle:"@prospect", color:"#1d9bf0",
+                 time:"now", text:text, likes:0, reposts:0, intent:"generic" };
+    renderPost(post, true);
+    handlePost(post);
+    $("botCard").scrollIntoView({behavior:"smooth", block:"nearest"});
+  });
+
+  /* ---------------- controls ---------------- */
+  $("brandInput").addEventListener("input", function(){
+    state.brand = this.value.trim() || "Northline Financial";
+    document.querySelectorAll("[data-brand]").forEach(function(el){ el.textContent = state.brand; });
+  });
+  $("keywordInput").addEventListener("input", function(){
+    var v = this.value.trim();
+    state.keyword = v || "#money";
+    $("watchChip").textContent = "Watching " + state.keyword;
+    document.querySelectorAll("[data-keyword]").forEach(function(el){ el.textContent = state.keyword; });
+  });
+  $("toneSelect").addEventListener("change", function(){ state.tone = this.value; });
+  function setMode(mode){
+    state.mode = mode;
+    $("modeApprove").setAttribute("aria-pressed", mode==="approve" ? "true" : "false");
+    $("modeAuto").setAttribute("aria-pressed", mode==="auto" ? "true" : "false");
+    $("modeHint").textContent = mode==="approve"
+      ? "Every reply waits for approval. Nothing posts without a tap."
+      : "Replies post automatically, paced like a human. Switch back anytime.";
+  }
+  $("modeApprove").addEventListener("click", function(){ setMode("approve"); });
+  $("modeAuto").addEventListener("click", function(){ setMode("auto"); });
+
+  /* ---------------- guided demo ---------------- */
+  async function playDemo(){
+    if(state.playing) return;
+    state.playing = true;
+    var btn = $("playDemo");
+    btn.disabled = true; btn.textContent = "Walkthrough running…";
+    $("demo").scrollIntoView({behavior:"smooth", block:"start"});
+    await wait(600);
+
+    // 1) a matching post, approve-first
+    setMode("approve");
+    await handlePost(posts[0]);
+    await wait(1400);
+    if(state.pending){ state.busy = true; await postReply(); }
+    await wait(900);
+
+    // 2) client pushes back — bot handles it
+    await sendClientMessage("Honestly, is this a scam? I've seen a lot of money stuff online.");
+    await wait(900);
+
+    // 3) client warms up
+    await sendClientMessage("Okay, that sounds fair. Saving more is my main thing.");
+    await wait(900);
+
+    // 4) a non-matching post is ignored
+    await handlePost(posts[4]);
+    await wait(700);
+
+    setStatus("done","<strong>That's the flow.</strong> Milo found the post, drafted in the brand's voice, waited for approval, handled the hard question, and ignored the noise. Now try it — tap any post or write your own.");
+    btn.disabled = false; btn.innerHTML = "▶&nbsp; Play the 30-second walkthrough";
+    state.playing = false;
+  }
+  $("playDemo").addEventListener("click", playDemo);
+  $("replayBtn").addEventListener("click", playDemo);
+
+  /* ---------------- copy summary ---------------- */
+  $("copySummary").addEventListener("click", async function(){
+    var summary =
+      "Milo — money conversation bot (working reference build)\n\n" +
+      "What it does: Milo watches X for " + state.keyword + " (and other keywords a brand chooses), replies like a person in " + state.brand + "'s voice, and carries a real conversation until the lead is warm enough to hand over. Shown here running for a reference brand, ready to be configured for a client.\n\n" +
+      "How it works:\n" +
+      "1. Listens 24/7 for your keywords and scores matches so only real prospects get replies.\n" +
+      "2. Replies with a genuine opener — a question, not a pitch. Approve-first mode means nothing posts without approval.\n" +
+      "3. Qualifies gently (goal, timeline, situation), handles questions like cost and trust calmly, and hands over the full thread when someone is ready to talk.\n\n" +
+      "Safeguards: approve-first control, human pacing with daily caps, non-aggressive tone, automatic skip filters for bots and off-topic posts.\n\n" +
+      "Next step: a short call to pick keywords, train Milo on the brand's voice, and launch in approve-first mode.";
+    var note = $("copyNote");
+    try {
+      await navigator.clipboard.writeText(summary);
+    } catch(e){
+      var ta = document.createElement("textarea");
+      ta.value = summary; document.body.appendChild(ta);
+      ta.select(); document.execCommand("copy"); ta.remove();
+    }
+    note.style.display = "inline";
+    setTimeout(function(){ note.style.display = "none"; }, 3500);
+  });
+
+  bump();
+})();
+</script>
+</body>
+</html>
